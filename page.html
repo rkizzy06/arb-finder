@@ -1,0 +1,1223 @@
+<!doctype html>
+<html lang="en">
+  <head>
+    <meta charset="utf-8" />
+    <title>Arb finder</title>
+    <meta name="viewport" content="width=device-width,initial-scale=1" />
+    <link rel="icon" href="data:," />
+    <link
+      rel="stylesheet"
+      href="https://fonts.googleapis.com/css2?family=Barlow:wght@400;500;600&family=Barlow+Condensed:wght@500;600&display=swap"
+    />
+    <style>
+      :root {
+        color-scheme: light dark;
+        --bg: light-dark(#fff, #180d11);
+        --ink: light-dark(#24121a, #f6eaee);
+        --soft: light-dark(#6f5560, #bfa3ad);
+        --line: light-dark(#e6d8dd, #43292f);
+        --field: light-dark(#fbf4f6, #25151a);
+        --claret: #7a1230;
+        --hot: light-dark(#7a1230, #ff9db5);
+        --sky: #8fd3ff;
+      }
+      * {
+        box-sizing: border-box;
+        min-width: 0;
+      }
+      body {
+        margin: 0;
+        background: var(--bg);
+        color: var(--ink);
+        font:
+          16px/1.5 Barlow,
+          system-ui,
+          sans-serif;
+        overflow-x: clip;
+      }
+      h1,
+      h2,
+      h3,
+      p,
+      fieldset {
+        margin: 0;
+        padding: 0;
+        border: 0;
+      }
+      .num {
+        font-family: 'Barlow Condensed', 'Arial Narrow', Barlow, sans-serif;
+        font-weight: 600;
+        font-variant-numeric: tabular-nums;
+      }
+      button,
+      input,
+      select {
+        font: inherit;
+        color: inherit;
+      }
+      button {
+        cursor: pointer;
+        min-height: 44px;
+        border-radius: 8px;
+        border: 1px solid var(--line);
+        background: transparent;
+        padding: 0 14px;
+      }
+      input[type='number'],
+      input[type='text'],
+      input[type='password'],
+      select {
+        height: 44px;
+        width: 100%;
+        border: 1px solid var(--line);
+        border-radius: 8px;
+        background: var(--bg);
+        padding: 0 10px;
+      }
+      :focus-visible {
+        outline: 3px solid var(--sky);
+        outline-offset: 2px;
+      }
+      .wrap {
+        max-width: 1240px;
+        margin: auto;
+        padding-inline: max(16px, 3vw);
+      }
+      [hidden] {
+        display: none !important;
+      }
+
+      header {
+        background: var(--claret);
+        color: #fff;
+        padding-block: 24px 28px;
+      }
+      .top {
+        display: flex;
+        flex-wrap: wrap;
+        gap: 6px 24px;
+        align-items: baseline;
+        justify-content: space-between;
+      }
+      h1 {
+        font-size: 34px;
+        line-height: 1.05;
+        font-weight: 600;
+      }
+      #status {
+        color: #f3cdd8;
+      }
+      .strip {
+        position: relative;
+        margin-top: 18px;
+      }
+      #dots {
+        display: block;
+        width: 100%;
+        height: 150px;
+        overflow: visible;
+      }
+      #dots text {
+        fill: #f3cdd8;
+        font-size: 14px;
+      }
+      #dots .selected {
+        fill: #fff;
+        opacity: 0.1;
+      }
+      #dots .zero {
+        stroke: #f3cdd8;
+        stroke-dasharray: 3 4;
+      }
+      #dots .axis {
+        stroke: #c57c90;
+        stroke-width: 2;
+      }
+      #dots circle {
+        cursor: pointer;
+        fill: #c57c90;
+        opacity: 0.6;
+      }
+      #dots circle.on {
+        fill: #fff;
+        opacity: 1;
+      }
+      .range {
+        position: absolute;
+        left: 0;
+        right: 0;
+        bottom: 24px;
+        height: 0;
+      }
+      .range input {
+        position: absolute;
+        left: -11px;
+        width: calc(100% + 22px);
+        top: -11px;
+        height: 22px;
+        margin: 0;
+        appearance: none;
+        -webkit-appearance: none;
+        background: none;
+        pointer-events: none;
+      }
+      .range input::-webkit-slider-thumb {
+        -webkit-appearance: none;
+        pointer-events: auto;
+        width: 22px;
+        height: 22px;
+        border-radius: 50%;
+        background: var(--sky);
+        border: 3px solid #fff;
+        cursor: ew-resize;
+      }
+      .range input::-moz-range-thumb {
+        pointer-events: auto;
+        width: 16px;
+        height: 16px;
+        border-radius: 50%;
+        background: var(--sky);
+        border: 3px solid #fff;
+        cursor: ew-resize;
+      }
+      .filter {
+        display: flex;
+        flex-wrap: wrap;
+        gap: 12px;
+        align-items: end;
+        margin-top: 20px;
+      }
+      .filter label {
+        width: 172px;
+      }
+      .filter input {
+        background: #fff;
+        color: #24121a;
+        border-color: #fff;
+      }
+      .filter button {
+        border-color: #c57c90;
+      }
+      .filter button[aria-pressed='true'] {
+        background: #fff;
+        color: var(--claret);
+        border-color: #fff;
+      }
+
+      main {
+        display: grid;
+        grid-template-columns: 330px minmax(0, 1fr);
+        gap: 36px;
+        padding-block: 28px 64px;
+      }
+      label,
+      legend {
+        display: block;
+        font-weight: 500;
+        font-size: 15px;
+      }
+      label > input,
+      label > select,
+      #search,
+      #keyform button {
+        margin-top: 4px;
+        font-weight: 400;
+      }
+      aside {
+        display: grid;
+        gap: 22px;
+        align-content: start;
+      }
+      .two {
+        display: grid;
+        grid-template-columns: 1fr 1fr;
+        gap: 12px;
+      }
+      .chips {
+        display: flex;
+        flex-wrap: wrap;
+        gap: 8px;
+        margin-top: 8px;
+      }
+      .tall {
+        max-height: 236px;
+        overflow-y: auto;
+        padding: 3px;
+      }
+      .chip {
+        position: relative;
+      }
+      .chip input {
+        position: absolute;
+        inset: 0;
+        opacity: 0;
+        width: 100%;
+        height: 100%;
+        margin: 0;
+        cursor: pointer;
+      }
+      .chip span {
+        display: block;
+        padding: 8px 12px;
+        border: 1px solid var(--line);
+        border-radius: 8px;
+        font-size: 15px;
+        line-height: 1.3;
+        color: var(--soft);
+      }
+      .chip input:checked + span {
+        background: var(--ink);
+        border-color: var(--ink);
+        color: var(--bg);
+      }
+      .chip input:focus-visible + span {
+        outline: 3px solid var(--sky);
+        outline-offset: 2px;
+      }
+      .go {
+        background: var(--claret);
+        color: #fff;
+        border: 0;
+        font-weight: 600;
+        width: 100%;
+        min-height: 50px;
+      }
+      .go:disabled {
+        opacity: 0.55;
+        cursor: default;
+      }
+      .hint {
+        color: var(--soft);
+        font-size: 14px;
+        margin-top: 6px;
+      }
+      .err {
+        background: light-dark(#ffe4ea, #4a1524);
+        padding: 10px 12px;
+        border-radius: 8px;
+      }
+      .check {
+        display: flex;
+        gap: 10px;
+        align-items: center;
+        min-height: 44px;
+        font-weight: 400;
+      }
+      .check input {
+        width: 20px;
+        height: 20px;
+        margin: 0;
+        accent-color: var(--claret);
+      }
+      .link {
+        border: 0;
+        padding: 0;
+        min-height: 32px;
+        justify-self: start;
+        text-decoration: underline;
+        font-size: 14px;
+        color: var(--soft);
+      }
+
+      .bar {
+        display: flex;
+        flex-wrap: wrap;
+        gap: 12px;
+        align-items: end;
+        margin-bottom: 8px;
+      }
+      .bar h2 {
+        font-size: 22px;
+        flex: 1 1 190px;
+        line-height: 1.2;
+        padding-bottom: 8px;
+      }
+      .bar label {
+        width: 142px;
+      }
+      .opp {
+        display: grid;
+        grid-template-columns: 136px minmax(0, 1fr);
+        gap: 6px 20px;
+        padding-block: 22px;
+        border-top: 1px solid var(--line);
+      }
+      .opp.flash {
+        background: var(--field);
+      }
+      .ret {
+        font-size: 38px;
+        line-height: 1;
+        color: var(--hot);
+      }
+      .opp.miss .ret {
+        color: var(--soft);
+      }
+      .opp h3 {
+        font-size: 19px;
+        line-height: 1.25;
+        font-weight: 600;
+      }
+      .meta {
+        color: var(--soft);
+        font-size: 15px;
+      }
+      .legs {
+        margin-top: 12px;
+        display: grid;
+      }
+      .leg {
+        display: grid;
+        grid-template-columns: minmax(0, 1.5fr) minmax(0, 1fr) 62px 118px;
+        gap: 12px;
+        align-items: center;
+        padding: 7px 12px;
+        background: var(--field);
+      }
+      .leg + .leg {
+        border-top: 2px solid var(--bg);
+      }
+      .leg .odds {
+        font-size: 22px;
+        text-align: right;
+      }
+      .leg a {
+        color: inherit;
+      }
+      .stake {
+        position: relative;
+      }
+      .stake::before {
+        content: '$';
+        position: absolute;
+        left: 10px;
+        top: 9px;
+        color: var(--soft);
+      }
+      .stake input {
+        padding-left: 22px;
+      }
+      .profit {
+        margin-top: 10px;
+      }
+      .notes {
+        margin: 8px 0 0;
+        padding-left: 18px;
+        color: var(--soft);
+        font-size: 15px;
+      }
+      .empty {
+        padding-block: 32px;
+        border-top: 1px solid var(--line);
+        max-width: 60ch;
+      }
+      @media (max-width: 860px) {
+        main {
+          grid-template-columns: minmax(0, 1fr);
+        }
+      }
+      @media (max-width: 560px) {
+        .opp {
+          grid-template-columns: minmax(0, 1fr);
+        }
+        .leg {
+          grid-template-columns: minmax(0, 1fr) 62px 104px;
+          gap: 2px 10px;
+        }
+        .leg .book {
+          grid-column: 1;
+          grid-row: 2;
+        }
+        .leg .odds,
+        .leg .stake {
+          grid-row: 1/3;
+        }
+        .leg .stake {
+          align-self: center;
+        }
+        .filter label {
+          width: calc(50% - 6px);
+        }
+      }
+      @media (prefers-reduced-motion: reduce) {
+        * {
+          transition: none !important;
+          scroll-behavior: auto !important;
+        }
+      }
+    </style>
+  </head>
+  <body>
+    <header>
+      <div class="wrap">
+        <div class="top">
+          <h1>Arb finder</h1>
+          <p id="status" role="status">Loading</p>
+        </div>
+
+        <div class="strip">
+          <svg id="dots" role="img" aria-label="Opportunities placed by return"></svg>
+          <div class="range">
+            <input
+              type="range"
+              id="rmin"
+              min="-3"
+              max="10"
+              step="0.1"
+              aria-label="Minimum return"
+            />
+            <input
+              type="range"
+              id="rmax"
+              min="-3"
+              max="10"
+              step="0.1"
+              aria-label="Maximum return"
+            />
+          </div>
+        </div>
+
+        <div class="filter">
+          <label>
+            Minimum return %
+            <input type="number" id="min" step="0.1" />
+          </label>
+          <label>
+            Maximum return %
+            <input type="number" id="max" step="0.1" placeholder="No limit" />
+          </label>
+          <span class="chips" id="presets"></span>
+        </div>
+      </div>
+    </header>
+
+    <main class="wrap">
+      <aside>
+        <form id="keyform" hidden>
+          <label>
+            The Odds API key
+            <input type="password" id="key" autocomplete="off" spellcheck="false" />
+          </label>
+          <p class="hint">Saved to API_KEY.txt on this computer. Checking it costs no credits.</p>
+          <button>Save key</button>
+        </form>
+
+        <fieldset>
+          <legend>Sports</legend>
+          <input type="text" id="search" placeholder="Search sports" aria-label="Search sports" />
+          <div class="chips tall" id="sports"></div>
+        </fieldset>
+        <fieldset>
+          <legend>Bet types</legend>
+          <div class="chips" id="markets"></div>
+        </fieldset>
+        <fieldset>
+          <legend>Regions</legend>
+          <div class="chips" id="regions"></div>
+        </fieldset>
+        <div>
+          <button class="go" id="scan" type="button">Scan</button>
+          <p class="hint" id="cost"></p>
+        </div>
+        <p class="err" id="err" role="alert" hidden></p>
+
+        <fieldset>
+          <legend>Books you can use</legend>
+          <div class="chips" id="books"></div>
+          <p class="hint">
+            Changing anything below the Scan button reuses the last scan, so it costs no credits.
+          </p>
+        </fieldset>
+        <div>
+          <div class="two">
+            <label>
+              Oldest price
+              <select id="maxAge">
+                <option value="90">90 seconds</option>
+                <option value="180">3 minutes</option>
+                <option value="300">5 minutes</option>
+                <option value="0">Any age</option>
+              </select>
+            </label>
+            <label>
+              Exchange fee %
+              <input type="number" id="fee" min="0" max="50" step="0.5" />
+            </label>
+          </div>
+          <p class="hint">
+            The fee is charged on winnings at exchanges such as Novig or ProphetX. Set it to your
+            real rate. Kalshi uses its own standard taker formula.
+          </p>
+        </div>
+        <label class="check">
+          <input type="checkbox" id="live" />
+          Include games in progress
+        </label>
+        <button class="link" type="button" id="changeKey">Change API key</button>
+      </aside>
+
+      <section aria-label="Results">
+        <div class="bar">
+          <h2 id="count"></h2>
+          <label>
+            Total stake $
+            <input type="number" id="total" min="1" step="10" />
+          </label>
+          <label>
+            Round stakes
+            <select id="round">
+              <option value="0">To the cent</option>
+              <option value="1">To $1</option>
+              <option value="5">To $5</option>
+            </select>
+          </label>
+          <label>
+            Sort by
+            <select id="sort">
+              <option value="ret">Return</option>
+              <option value="start">Start time</option>
+              <option value="age">Freshest price</option>
+            </select>
+          </label>
+        </div>
+        <div id="list"></div>
+      </section>
+    </main>
+
+    <script>
+      const MARKETS = { h2h: 'Moneyline', spreads: 'Spread', totals: 'Total' };
+      const REGIONS = {
+        us: 'US',
+        us2: 'US, more books',
+        us_ex: 'US exchanges',
+        uk: 'UK',
+        eu: 'Europe',
+        au: 'Australia',
+      };
+      const PRESETS = [
+        { label: 'Any arb', min: 0, max: null },
+        { label: '1% and up', min: 1, max: null },
+        { label: '2% to 5%', min: 2, max: 5 },
+        { label: 'Near misses', min: -3, max: 0 },
+      ];
+      const DEFAULT_SPORTS = ['americanfootball_nfl', 'basketball_nba', 'icehockey_nhl'];
+      const RULE_NOTES = {
+        boxing: 'Check how each book settles a draw. Some refund it, some grade it a loss.',
+        mma: 'Check how each book settles a draw or no contest.',
+        tennis: 'Books settle retirements differently. Compare the rules first.',
+        baseball: 'Check the pitcher and shortened-game rules at both books.',
+      };
+      const CHART_MIN = -3;
+      const CHART_MAX = 10;
+      const MAX_CARDS = 200;
+
+      let settings = {
+        min: 0,
+        max: null,
+        total: 100,
+        round: 0,
+        sort: 'ret',
+        maxAge: 180,
+        fee: 2,
+        live: false,
+        sports: DEFAULT_SPORTS,
+        markets: Object.keys(MARKETS),
+        regions: ['us'],
+        books: {}, // only the ones you've changed
+      };
+      let data = { opps: [], books: [] };
+      let sports = [];
+      let scanning = false;
+      let customTotals = {}; // set when you edit a single stake
+
+      const $ = (id) => document.getElementById(id);
+
+      // Helpers
+
+      function loadSettings() {
+        try {
+          settings = { ...settings, ...JSON.parse(localStorage.getItem('arb-finder')) };
+        } catch {
+          // storage blocked or corrupted, use the defaults
+        }
+      }
+
+      function saveSettings() {
+        try {
+          localStorage.setItem('arb-finder', JSON.stringify(settings));
+        } catch {
+          // storage blocked
+        }
+      }
+
+      async function post(path, body = {}) {
+        let response;
+        try {
+          response = await fetch(path, {
+            method: 'POST',
+            headers: { 'Content-Type': 'application/json', 'X-Arb-Finder': '1' },
+            body: JSON.stringify(body),
+          });
+        } catch {
+          throw new Error('The app has stopped. Run python3 arb_finder.py again.');
+        }
+        const result = await response.json();
+        if (!response.ok) throw new Error(result.error);
+        return result;
+      }
+
+      function showError(message) {
+        $('err').textContent = message;
+        $('err').hidden = !message;
+      }
+
+      async function run(action) {
+        showError('');
+        try {
+          await action();
+        } catch (error) {
+          showError(error.message);
+        }
+      }
+
+      function escapeHtml(value) {
+        const span = document.createElement('span');
+        span.textContent = value ?? '';
+        return span.innerHTML.replaceAll('"', '&quot;');
+      }
+
+      function plural(n, one, many) {
+        return `${n} ${n === 1 ? one : many}`;
+      }
+
+      function clamp(value, low, high) {
+        return Math.min(high, Math.max(low, value));
+      }
+
+      function toggle(list, value, on) {
+        const rest = list.filter((item) => item !== value);
+        return on ? [...rest, value] : rest;
+      }
+
+      function formatMoney(n) {
+        return n.toLocaleString('en-US', { style: 'currency', currency: 'USD' });
+      }
+
+      function formatReturn(ret) {
+        return (ret >= 0 ? '+' : '') + (ret * 100).toFixed(2) + '%';
+      }
+
+      function formatOdds(price) {
+        return price >= 2
+          ? `+${Math.round((price - 1) * 100)}`
+          : `-${Math.round(100 / (price - 1))}`;
+      }
+
+      function formatPoint(point) {
+        return point > 0 ? `+${point}` : `${point}`;
+      }
+
+      function formatAge(seconds) {
+        if (seconds == null) return 'age unknown';
+        if (seconds < 90) return `${Math.round(seconds)}s old`;
+        return `${Math.round(seconds / 60)}m old`;
+      }
+
+      function formatStart(timestamp) {
+        return new Date(timestamp * 1000).toLocaleString([], {
+          weekday: 'short',
+          month: 'short',
+          day: 'numeric',
+          hour: 'numeric',
+          minute: '2-digit',
+        });
+      }
+
+      // Stakes
+
+      function impliedTotal(opp) {
+        return opp.legs.reduce((sum, leg) => sum + 1 / leg.net, 0);
+      }
+
+      function getStakes(opp) {
+        const total = customTotals[opp.id] ?? settings.total;
+        const implied = impliedTotal(opp);
+        const step = settings.round || 0.01;
+
+        const stakes = opp.legs.map((leg) => {
+          const exact = total / (leg.net * implied);
+          return Math.max(step, Math.round(exact / step) * step);
+        });
+        const spent = stakes.reduce((sum, stake) => sum + stake, 0);
+        const profits = stakes.map((stake, i) => stake * opp.legs[i].net - spent);
+        return { stakes, spent, low: Math.min(...profits), high: Math.max(...profits) };
+      }
+
+      // Results
+
+      function inRange(opp) {
+        const ret = opp.ret * 100;
+        return ret >= settings.min && (settings.max == null || ret <= settings.max);
+      }
+
+      function describeMarket(opp) {
+        const [first, second] = opp.legs;
+        if (opp.market === 'h2h') return opp.legs.length === 3 ? 'Moneyline, 3-way' : 'Moneyline';
+        if (opp.middle) return `${MARKETS[opp.market]} middle`;
+        if (opp.market === 'totals') return `Total ${first.point}`;
+        return `Spread ${formatPoint(first.point)} / ${formatPoint(second.point)}`;
+      }
+
+      function getNotes(opp) {
+        const notes = [];
+        if (opp.ret >= 0.05) {
+          notes.push(
+            'Returns this high are usually a wrong or stale price. Confirm both prices first.',
+          );
+        }
+        if (opp.middle) {
+          notes.push('Both bets win if the result lands between the two lines.');
+        }
+        if (opp.push) {
+          notes.push(
+            'If the result lands exactly on the line, bets are refunded and you roughly break even.',
+          );
+        }
+        if (opp.draw_rules) {
+          notes.push(
+            'Another book prices the draw here. Check what happens to these bets if it is a draw.',
+          );
+        }
+        if (opp.offshore) {
+          notes.push(
+            'Uses an offshore book, with no US regulator if it voids a bet or holds a payout.',
+          );
+        }
+        if (opp.live) {
+          notes.push('In progress. Prices can move before the second bet is placed.');
+        }
+        const sport = opp.sport_key.split('_')[0];
+        if (RULE_NOTES[sport]) notes.push(RULE_NOTES[sport]);
+        return notes;
+      }
+
+      function profitText(opp) {
+        const { spent, low, high } = getStakes(opp);
+        const label = low >= 0 ? 'Profit' : 'Result';
+        const range = high - low < 0.05 ? '' : ` to <b>${formatMoney(high)}</b>`;
+        const winner = opp.legs.length > 2 ? 'whichever result wins' : 'whichever side wins';
+        return `Stake <b>${formatMoney(spent)}</b> in total.
+          ${label} <b>${formatMoney(low)}</b>${range} ${winner}.`;
+      }
+
+      function legHtml(opp, leg, stake, oppIndex, legIndex) {
+        let name = escapeHtml(leg.name);
+        if (leg.point != null) {
+          name += ' ' + (opp.market === 'spreads' ? formatPoint(leg.point) : leg.point);
+        }
+
+        let book = escapeHtml(leg.title);
+        if (leg.link?.startsWith('https://')) {
+          book = `<a href="${escapeHtml(leg.link)}" target="_blank" rel="noopener noreferrer">${book}</a>`;
+        }
+
+        const details = [book, formatAge(leg.age)];
+        if (leg.net < leg.price) details.push(`after fee ${formatOdds(leg.net)}`);
+        if (leg.limit) details.push(`limit $${Math.round(leg.limit).toLocaleString('en-US')}`);
+
+        return `
+          <div class="leg">
+            <b>${name}</b>
+            <span class="book meta">${details.join(', ')}</span>
+            <span class="odds num" title="${leg.price.toFixed(3)} decimal">${formatOdds(leg.price)}</span>
+            <span class="stake">
+              <input type="number" min="0" step="any" value="${stake.toFixed(settings.round ? 0 : 2)}"
+                data-opp="${oppIndex}" data-leg="${legIndex}" aria-label="Stake on ${name}" />
+            </span>
+          </div>`;
+      }
+
+      function cardHtml(opp, index) {
+        const { stakes } = getStakes(opp);
+        const legs = opp.legs.map((leg, i) => legHtml(opp, leg, stakes[i], index, i));
+        const notes = getNotes(opp).map((note) => `<li>${note}</li>`);
+        const when = opp.live ? 'in progress' : formatStart(opp.start);
+
+        return `
+          <article class="opp ${opp.ret < 0 ? 'miss' : ''}" id="opp-${index}">
+            <div class="ret num">${formatReturn(opp.ret)}</div>
+            <div>
+              <h3>${escapeHtml(opp.away)} at ${escapeHtml(opp.home)}</h3>
+              <p class="meta">${escapeHtml(opp.sport)}, ${describeMarket(opp)}, ${when}</p>
+              <div class="legs">${legs.join('')}</div>
+              <p class="profit">${profitText(opp)}</p>
+              ${notes.length ? `<ul class="notes">${notes.join('')}</ul>` : ''}
+            </div>
+          </article>`;
+      }
+
+      function sortOpps() {
+        const compare = {
+          ret: (a, b) => b.ret - a.ret,
+          start: (a, b) => a.start - b.start,
+          age: (a, b) => (a.age ?? Infinity) - (b.age ?? Infinity),
+        };
+        data.opps.sort(compare[settings.sort]);
+      }
+
+      function emptyText() {
+        if (!data.opps.length) {
+          return `No market came within 3% of an arb with these books and price ages.
+            Try more books, sports or regions.`;
+        }
+        const best = Math.max(...data.opps.map((opp) => opp.ret));
+        return `Nothing in this return range. The best available is <b>${formatReturn(best)}</b>.`;
+      }
+
+      function renderResults() {
+        const cards = [];
+        let arbs = 0;
+        let misses = 0;
+        data.opps.forEach((opp, i) => {
+          if (!inRange(opp)) return;
+          if (opp.ret > 0) arbs++;
+          else misses++;
+          if (cards.length < MAX_CARDS) cards.push(cardHtml(opp, i));
+        });
+
+        $('count').textContent = plural(arbs, 'arb', 'arbs');
+        if (misses) $('count').textContent += ` and ${plural(misses, 'near miss', 'near misses')}`;
+
+        if (!cards.length) {
+          $('list').innerHTML = `<p class="empty">${emptyText()}</p>`;
+          return;
+        }
+        if (arbs + misses > MAX_CARDS) {
+          cards.push(
+            `<p class="empty">Showing the first ${MAX_CARDS}. Narrow the return range to see more.</p>`,
+          );
+        }
+        $('list').innerHTML = cards.join('');
+      }
+
+      // Return chart and filter
+
+      function renderChart() {
+        const width = $('dots').clientWidth;
+        const bottom = 126;
+        const toX = (ret) => {
+          const value = clamp(ret, CHART_MIN, CHART_MAX);
+          return ((value - CHART_MIN) / (CHART_MAX - CHART_MIN)) * width;
+        };
+
+        const left = toX(settings.min);
+        const right = toX(settings.max ?? CHART_MAX);
+        const zero = toX(0);
+        const shapes = [
+          `<rect class="selected" x="${left}" width="${Math.max(0, right - left)}" height="${bottom}" />`,
+          `<line class="zero" x1="${zero}" x2="${zero}" y2="${bottom}" />`,
+          `<line class="axis" x2="${width}" y1="${bottom}" y2="${bottom}" />`,
+          `<text x="0" y="156">-3%</text>`,
+          `<text x="${zero}" y="156" text-anchor="middle">Break-even</text>`,
+          `<text x="${width}" y="156" text-anchor="end">10%+</text>`,
+        ];
+        for (const tick of [2, 4, 6, 8]) {
+          if (tick === 2 && width < 480) continue; // overlaps "Break-even"
+          shapes.push(`<text x="${toX(tick)}" y="156" text-anchor="middle">${tick}%</text>`);
+        }
+
+        // Stack dots that would overlap.
+        const stacks = {};
+        data.opps.forEach((opp, i) => {
+          const x = clamp(toX(opp.ret * 100), 7, width - 7);
+          const column = Math.round(x / 14);
+          stacks[column] = (stacks[column] ?? 0) + 1;
+          if (stacks[column] > 7) return;
+          const y = bottom - 9 - stacks[column] * 14;
+          const title = `${escapeHtml(opp.away)} at ${escapeHtml(opp.home)}, ${formatReturn(opp.ret)}`;
+          shapes.push(
+            `<circle class="${inRange(opp) ? 'on' : ''}" cx="${x}" cy="${y}" r="6" data-opp="${i}">
+              <title>${title}</title>
+            </circle>`,
+          );
+        });
+        $('dots').innerHTML = shapes.join('');
+      }
+
+      function renderFilter() {
+        $('rmin').value = settings.min;
+        $('rmax').value = settings.max ?? CHART_MAX;
+        // Don't overwrite a box while someone is typing in it.
+        if (document.activeElement !== $('min')) $('min').value = settings.min;
+        if (document.activeElement !== $('max')) $('max').value = settings.max ?? '';
+
+        $('presets').innerHTML = PRESETS.map((preset, i) => {
+          const active = preset.min === settings.min && preset.max === settings.max;
+          return `<button type="button" data-preset="${i}" aria-pressed="${active}">${preset.label}</button>`;
+        }).join('');
+      }
+
+      function setRange(min, max) {
+        settings.min = min;
+        settings.max = max;
+        saveSettings();
+        renderFilter();
+        renderResults();
+        renderChart();
+      }
+
+      // Scan settings
+
+      function renderChips(id, items) {
+        $(id).innerHTML = items
+          .map(
+            ({ value, label, checked }) => `
+              <label class="chip">
+                <input type="checkbox" value="${escapeHtml(value)}" ${checked ? 'checked' : ''} />
+                <span>${escapeHtml(label)}</span>
+              </label>`,
+          )
+          .join('');
+      }
+
+      function renderOptions(id, labels) {
+        const items = Object.entries(labels).map(([value, label]) => {
+          return { value, label, checked: settings[id].includes(value) };
+        });
+        renderChips(id, items);
+      }
+
+      function renderSports() {
+        const query = $('search').value.trim().toLowerCase();
+        const rank = (sport) => {
+          if (settings.sports.includes(sport.key)) return 0;
+          return DEFAULT_SPORTS.includes(sport.key) ? 1 : 2;
+        };
+        const matches = sports
+          .filter((sport) => `${sport.title} ${sport.group}`.toLowerCase().includes(query))
+          .sort((a, b) => rank(a) - rank(b) || a.group.localeCompare(b.group));
+
+        if (!matches.length) {
+          const text = sports.length
+            ? 'No sport matches that.'
+            : 'Add your key to load the sports in season.';
+          $('sports').innerHTML = `<p class="hint">${text}</p>`;
+          return;
+        }
+        const items = matches.map((sport) => {
+          return {
+            value: sport.key,
+            label: sport.title,
+            checked: settings.sports.includes(sport.key),
+          };
+        });
+        renderChips('sports', items);
+      }
+
+      function renderBooks() {
+        const items = data.books.map((book) => {
+          const label = book.offshore ? `${book.title} (offshore)` : book.title;
+          return { value: book.key, label, checked: book.enabled };
+        });
+        renderChips('books', items);
+      }
+
+      function renderCost() {
+        const credits = settings.sports.length * settings.markets.length * settings.regions.length;
+        $('scan').disabled = scanning || !credits || !data.has_key;
+        $('scan').textContent = scanning ? 'Scanning' : 'Scan';
+
+        if (!data.has_key) {
+          $('cost').textContent = 'Save a key to scan live odds.';
+        } else if (!credits) {
+          $('cost').textContent = 'Pick a sport, a bet type and a region.';
+        } else {
+          $('cost').textContent =
+            `Uses up to ${plural(credits, 'credit', 'credits')}: sports × bet types × regions.`;
+        }
+      }
+
+      function renderStatus() {
+        if (data.sample) {
+          $('status').textContent = 'Sample data: invented games and prices';
+          return;
+        }
+        const minutes = Math.floor((Date.now() / 1000 - data.fetched_at) / 60);
+        const parts = [
+          plural(data.events, 'game', 'games'),
+          minutes < 1 ? 'scanned just now' : `scanned ${minutes} min ago`,
+        ];
+        if (data.credits?.remaining) parts.push(`${data.credits.remaining} credits left`);
+        $('status').textContent = parts.join(', ');
+      }
+
+      // Loading
+
+      let latestRequest = 0;
+
+      async function refresh() {
+        const request = ++latestRequest;
+        const result = await post('/api/find', {
+          books: settings.books,
+          max_age: settings.maxAge,
+          exchange_fee: settings.fee,
+          live: settings.live,
+        });
+        if (request !== latestRequest) return; // a newer request is on its way
+
+        data = result;
+        sortOpps();
+        $('keyform').hidden = data.has_key;
+        $('changeKey').hidden = !data.has_key;
+        renderBooks();
+        renderStatus();
+        renderCost();
+        renderFilter();
+        renderResults();
+        renderChart();
+      }
+
+      async function loadSports() {
+        if (data.has_key) {
+          sports = await post('/api/sports');
+          const inSeason = sports.map((sport) => sport.key);
+          settings.sports = settings.sports.filter((key) => inSeason.includes(key));
+        }
+        renderSports();
+        renderCost();
+      }
+
+      async function scan() {
+        scanning = true;
+        renderCost();
+        try {
+          const { errors } = await post('/api/scan', {
+            sports: settings.sports,
+            regions: settings.regions,
+            markets: settings.markets,
+          });
+          customTotals = {};
+          await refresh();
+          if (errors.length) showError(`Some sports were skipped. ${errors.join(' ')}`);
+        } finally {
+          scanning = false;
+          renderCost();
+        }
+      }
+
+      async function saveKey() {
+        await post('/api/key', { key: $('key').value });
+        $('key').value = '';
+        await refresh();
+        await loadSports();
+      }
+
+      // Events
+
+      $('min').addEventListener('input', (e) => {
+        if (e.target.value !== '') setRange(Number(e.target.value), settings.max);
+      });
+      $('max').addEventListener('input', (e) => {
+        setRange(settings.min, e.target.value === '' ? null : Number(e.target.value));
+      });
+      $('rmin').addEventListener('input', (e) => {
+        setRange(Math.min(Number(e.target.value), settings.max ?? CHART_MAX), settings.max);
+      });
+      $('rmax').addEventListener('input', (e) => {
+        const max = Math.max(Number(e.target.value), settings.min);
+        setRange(settings.min, max >= CHART_MAX ? null : max);
+      });
+      $('presets').addEventListener('click', (e) => {
+        const preset = PRESETS[e.target.dataset.preset];
+        if (preset) setRange(preset.min, preset.max);
+      });
+      $('dots').addEventListener('click', (e) => {
+        const card = $(`opp-${e.target.dataset.opp}`);
+        if (!card) return;
+        card.scrollIntoView({ block: 'center', behavior: 'smooth' });
+        card.classList.add('flash');
+        setTimeout(() => card.classList.remove('flash'), 1200);
+      });
+
+      for (const id of ['markets', 'regions', 'sports']) {
+        $(id).addEventListener('change', (e) => {
+          settings[id] = toggle(settings[id], e.target.value, e.target.checked);
+          saveSettings();
+          renderCost();
+        });
+      }
+      $('search').addEventListener('input', renderSports);
+      $('scan').addEventListener('click', () => run(scan));
+
+      $('books').addEventListener('change', (e) => {
+        settings.books[e.target.value] = e.target.checked;
+        saveSettings();
+        run(refresh);
+      });
+      for (const id of ['maxAge', 'fee']) {
+        $(id).addEventListener('input', (e) => {
+          settings[id] = Number(e.target.value);
+          saveSettings();
+          run(refresh);
+        });
+      }
+      $('live').addEventListener('change', (e) => {
+        settings.live = e.target.checked;
+        saveSettings();
+        run(refresh);
+      });
+
+      for (const id of ['total', 'round']) {
+        $(id).addEventListener('input', (e) => {
+          const value = Number(e.target.value);
+          if (id === 'total' && value <= 0) return;
+          settings[id] = value;
+          customTotals = {};
+          saveSettings();
+          renderResults();
+        });
+      }
+      $('sort').addEventListener('input', (e) => {
+        settings.sort = e.target.value;
+        saveSettings();
+        sortOpps();
+        renderResults();
+        renderChart();
+      });
+
+      // Editing one stake resizes the other legs to match.
+      $('list').addEventListener('change', (e) => {
+        const stake = Number(e.target.value);
+        const opp = data.opps[e.target.dataset.opp];
+        if (!opp || stake <= 0) return;
+        const leg = opp.legs[e.target.dataset.leg];
+        customTotals[opp.id] = stake * leg.net * impliedTotal(opp);
+        renderResults();
+      });
+
+      $('changeKey').addEventListener('click', () => {
+        $('keyform').hidden = false;
+        $('key').focus();
+      });
+      $('keyform').addEventListener('submit', (e) => {
+        e.preventDefault();
+        run(saveKey);
+      });
+
+      // Start
+
+      loadSettings();
+      renderOptions('markets', MARKETS);
+      renderOptions('regions', REGIONS);
+      for (const id of ['total', 'round', 'sort', 'maxAge', 'fee']) $(id).value = settings[id];
+      $('live').checked = settings.live;
+
+      new ResizeObserver(renderChart).observe($('dots'));
+      setInterval(renderStatus, 30000);
+      run(async () => {
+        await refresh();
+        await loadSports();
+      });
+    </script>
+  </body>
+</html>

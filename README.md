@@ -1,6 +1,6 @@
 # Arb Finder
 
-Finds sports betting arbitrage across sportsbooks using live prices from [The Odds API](https://the-odds-api.com/). One Python file, no packages to install, with a local web page for filtering results and sizing stakes.
+Finds sports betting arbitrage across sportsbooks using live prices from [The Odds API](https://the-odds-api.com/). It runs a local web page for filtering results and sizing stakes. There are no packages to install.
 
 ## Run it
 
@@ -29,6 +29,11 @@ export ODDS_API_KEY=your_key_here
 - Lets you choose which books count, with offshore books off by default
 - Skips old prices and games in progress by default
 - Shows the most a scan can cost in credits before it runs
+
+## Files
+
+- `arb_finder.py` fetches odds, finds arbs and runs the local server
+- `page.html` is the page it serves
 
 ## How it works
 
