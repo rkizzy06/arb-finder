@@ -632,8 +632,6 @@
 
       const $ = (id) => document.getElementById(id);
 
-      // Helpers
-
       function loadSettings() {
         try {
           settings = { ...settings, ...JSON.parse(localStorage.getItem('arb-finder')) };
@@ -733,8 +731,6 @@
         });
       }
 
-      // Stakes
-
       function impliedTotal(opp) {
         return opp.legs.reduce((sum, leg) => sum + 1 / leg.net, 0);
       }
@@ -752,8 +748,6 @@
         const profits = stakes.map((stake, i) => stake * opp.legs[i].net - spent);
         return { stakes, spent, low: Math.min(...profits), high: Math.max(...profits) };
       }
-
-      // Results
 
       function inRange(opp) {
         const ret = opp.ret * 100;
@@ -900,8 +894,6 @@
         $('list').innerHTML = cards.join('');
       }
 
-      // Return chart and filter
-
       function renderChart() {
         const width = $('dots').clientWidth;
         const bottom = 126;
@@ -965,8 +957,6 @@
         renderResults();
         renderChart();
       }
-
-      // Scan settings
 
       function renderChips(id, items) {
         $(id).innerHTML = items
@@ -1051,8 +1041,6 @@
         $('status').textContent = parts.join(', ');
       }
 
-      // Loading
-
       let latestRequest = 0;
 
       async function refresh() {
@@ -1111,8 +1099,6 @@
         await refresh();
         await loadSports();
       }
-
-      // Events
 
       $('min').addEventListener('input', (e) => {
         if (e.target.value !== '') setRange(Number(e.target.value), settings.max);
@@ -1203,8 +1189,6 @@
         e.preventDefault();
         run(saveKey);
       });
-
-      // Start
 
       loadSettings();
       renderOptions('markets', MARKETS);

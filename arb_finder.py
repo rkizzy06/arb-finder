@@ -50,9 +50,6 @@ class ApiError(Exception):
         self.stop_scan = stop_scan
 
 
-# Odds math
-
-
 def american_to_decimal(odds):
     odds = float(odds)
     if odds > 0:
@@ -76,9 +73,6 @@ def arb_return(prices):
 
 def combo_return(combo):
     return arb_return([quote["net"] for quote in combo])
-
-
-# Finding arbs
 
 
 def to_timestamp(iso):
@@ -258,9 +252,6 @@ def find_opportunities(events, opts):
                     }
                 )
     return sorted(results, key=lambda r: r["ret"], reverse=True)
-
-
-# The Odds API
 
 
 def load_key():
@@ -452,8 +443,6 @@ def sample_events():
         sample_event("basketball_ncaab", "NCAAB", "Eastlake", "Marlow", -1, ncaab),  # in progress
     ]
 
-
-# Web server
 
 last_scan = {
     "events": sample_events(),
